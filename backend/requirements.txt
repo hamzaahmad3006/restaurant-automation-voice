@@ -1,0 +1,19 @@
+fastapi
+uvicorn
+groq
+langgraph
+supabase
+python-dotenv
+requests
+pydantic
+python-multipart
+# Removed langchain-community to avoid native build issues on Windows
+langchain-core
+langchain-groq
+livekit
+livekit-agents
+livekit-plugins-openai
+livekit-plugins-groq
+livekit-plugins-elevenlabs
+livekit-plugins-deepgram
+livekit-plugins-cartesia

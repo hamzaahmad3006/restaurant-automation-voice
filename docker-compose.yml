@@ -1,0 +1,61 @@
+services:
+  livekit:
+    image: livekit/livekit-server:latest
+    container_name: livekit-server
+    # Advertise the Host IP so both Browser and Internal Containers use the same endpoint
+    command: --dev --bind 0.0.0.0 --node-ip ${HOST_IP}
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "7882:7882/udp"
+    restart: unless-stopped
+
+  backend-api:
+    build:
+      context: ./backend
+    container_name: backend-api
+    command: python main.py
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - ./.env:/app/../.env
+    env_file:
+      - .env
+    environment:
+      - LIVEKIT_URL=ws://${HOST_IP}:7880
+    depends_on:
+      - livekit
+
+  backend-agent:
+    build:
+      context: ./backend
+    container_name: backend-agent
+    command: python livekit_agent.py connect --room restaurant-chat
+    volumes:
+      - ./backend:/app
+      - ./.env:/app/../.env
+    env_file:
+      - .env
+    environment:
+      - LIVEKIT_URL=ws://${HOST_IP}:7880
+    depends_on:
+      - livekit
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    env_file:
+      - .env
+    environment:
+      - VITE_LIVEKIT_URL=ws://${HOST_IP}:7880
+      - VITE_API_URL=http://${HOST_IP}:8000
+      - NODE_OPTIONS=--max-old-space-size=2048
+    depends_on:
+      - backend-api
